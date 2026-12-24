@@ -1,0 +1,610 @@
+body:not(.playing):before {
+  background-size: 100% 100%;
+}
+body:not(.playing) #app {
+  position: relative;
+  isolation: isolate;
+}
+.valle,
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.valle {
+  z-index: -1;
+}
+.sky {
+  z-index: 2;
+}
+.sky b {
+  position: absolute;
+  top: -35px;
+  width: 10px;
+  height: 7px;
+  background: #ffb64b;
+  border-radius: 100% 0;
+  animation: fall linear infinite;
+}
+[data-sky="0"] .sky b:nth-child(odd),
+[data-sky="2"] .sky {
+  display: none;
+}
+[data-sky="1"] .sky b {
+  background: #fff;
+  border-radius: 100%;
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 6px #fff;
+}
+[data-sky="1"] .sky b:nth-child(3n) {
+  width: 3px;
+  height: 3px;
+}
+[data-sky="1"] body:not(.playing):before {
+  filter: saturate(0.6) hue-rotate(15deg);
+}
+[data-sky="2"] .valle *,
+[data-sky="2"] dialog svg *,
+[data-sky="2"] .fan * {
+  animation-play-state: paused !important;
+}
+.home {
+  --u: clamp(4px, min(0.89svh, 1.58vw), 10px);
+  position: relative;
+}
+.home .orn {
+  margin: 2.2vh auto 3vh;
+}
+.actions {
+  gap: 11px;
+  width: min(342px, 85vw);
+}
+.actions .big {
+  height: clamp(48px, 6.6vh, 60px);
+}
+.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.duo button {
+  background: #062f2ee6;
+  font-size: 14px;
+  gap: 6px;
+  padding: 12px 4px;
+}
+.duo i {
+  width: 17px;
+}
+.actions .link {
+  padding: 7px;
+}
+footer {
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+footer .link {
+  padding: 8px;
+  color: #ffe8b7;
+  font-size: 14px;
+}
+.species {
+  padding: 0;
+  border: none;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  pointer-events: auto;
+}
+.species svg {
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 5px 5px #03191855);
+  transition: transform 0.35s;
+}
+.species:hover svg,
+.species:focus-visible svg {
+  transform: scale(1.09);
+}
+.valle .species {
+  position: absolute;
+  width: 18%;
+  transform: translate(-50%, -50%);
+  transition: filter 0.25s;
+}
+.valle .species:hover {
+  transform: translate(-50%, -50%);
+  filter: brightness(1.15);
+  z-index: 5;
+}
+.valle span {
+  position: absolute;
+  bottom: 0;
+  background: #032b27df;
+  box-shadow: 0 2px 6px #031e1880;
+  color: #ffe7ab;
+  white-space: nowrap;
+  letter-spacing: 0.025em;
+  font-size: clamp(11px, 0.94vw, 16px);
+  border: 1px solid #ffda7e77;
+  border-radius: 24px;
+  padding: 5px 12px;
+  opacity: 0;
+  transition: 0.24s;
+}
+.valle .species:is(:hover, :focus-visible) span,
+.valle .species:nth-child(n + 8) span {
+  opacity: 1;
+}
+.valle .species:nth-child(n + 8) span {
+  position: relative;
+  font-size: clamp(11px, 0.84vw, 15px);
+  padding: 5px 11px;
+  background: #082c2acf;
+}
+.valle span:before {
+  content: "✦";
+  color: #ffd47d;
+  margin-right: 6px;
+}
+.valle .a0 {
+  left: 16%;
+  top: 71%;
+  width: min(23vw, 35vh);
+}
+.valle .a1 {
+  left: 84%;
+  top: 72%;
+  width: min(21vw, 33vh);
+}
+.valle .a2 {
+  left: 23%;
+  top: 23%;
+  width: min(14vw, 20vh);
+}
+.valle .a3 {
+  left: 71%;
+  top: 16%;
+  width: min(9vw, 13vh);
+}
+.valle .a4 {
+  left: 5%;
+  top: 92%;
+  width: min(14vw, 22vh);
+}
+.valle .a5 {
+  left: 95%;
+  top: 92%;
+  width: min(15vw, 23vh);
+}
+.valle .a6 {
+  left: 12%;
+  top: 44%;
+  width: min(14vw, 21vh);
+}
+.valle .a7 {
+  left: 82%;
+  top: 40%;
+  height: 13%;
+  justify-content: end;
+}
+.valle .a8 {
+  left: 12%;
+  top: 17%;
+  height: 7%;
+}
+.valle .a9 {
+  left: 88%;
+  top: 20%;
+  height: 7%;
+}
+.valle .a0:before,
+.valle .a1:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -40%;
+  bottom: -56%;
+  height: 75%;
+  width: 150%;
+  background: linear-gradient(150deg, #263b31, #041f1e 58%);
+  clip-path: polygon(
+    0 21%,
+    34% 2%,
+    72% 3%,
+    78% 12%,
+    91% 56%,
+    100% 79%,
+    100% 100%,
+    0 100%
+  );
+}
+.valle .a1:before {
+  transform: scaleX(-1);
+  left: -10%;
+}
+.valle .a6 svg {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 91%);
+  filter: drop-shadow(1px 5px 10px #173a33);
+}
+.atlas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.atlas .species {
+  margin: 0;
+  padding: 7px 3px;
+  background: #ffffff09;
+  font-size: 14px;
+}
+.atlas svg {
+  width: 94px;
+}
+dialog[data-screen="animal"] {
+  padding: 20px 24px;
+}
+dialog[data-screen="animal"] h2 {
+  margin-bottom: 14px;
+  font-size: 28px;
+}
+.portrait {
+  height: min(32dvh, 290px);
+  border-radius: 16px;
+  background:
+    linear-gradient(transparent, #062a2855),
+    url(alps.webp) 35% center/cover;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+}
+.portrait svg {
+  height: min(31dvh, 280px);
+  max-width: 100%;
+  animation: inspect 0.65s cubic-bezier(0.15, 0.83, 0.3, 1.1);
+  transform-origin: center bottom;
+}
+.latin {
+  color: #ffda8b;
+  font-style: italic;
+}
+.networkNote {
+  font-size: 14px;
+  color: #ffe4a8;
+}
+.breathe,
+.nod,
+.blink,
+.wing,
+.flag,
+.sway,
+.soar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: breathe 3s ease-in-out infinite alternate;
+}
+.nod {
+  animation-name: nod;
+  animation-duration: 5.5s;
+  transform-origin: 75% 80%;
+}
+.blink {
+  animation: blink 4s infinite;
+  transform-origin: center;
+}
+.wing {
+  animation: beat 3s infinite;
+  transform-origin: 0 90%;
+}
+.soar {
+  animation-name: soar;
+  animation-duration: 4s;
+}
+.sway {
+  animation-name: sway;
+}
+.flag {
+  animation-name: flag;
+  animation-duration: 1s;
+  transform-origin: left;
+}
+.a1 .nod,
+.a3 .wing {
+  animation-delay: -2.3s;
+}
+@keyframes fall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  40% {
+    transform: translate(-5vw, 47vh) rotate(180deg);
+  }
+  100% {
+    transform: translate(4vw, 145vh) rotate(600deg);
+  }
+}
+@keyframes breathe {
+  to {
+    transform: scaleY(1.045);
+  }
+}
+@keyframes nod {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0);
+  }
+  75% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.04);
+  }
+}
+@keyframes beat {
+  0%,
+  65%,
+  100% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(28deg);
+  }
+  90% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes soar {
+  to {
+    transform: translate(8%, 6%) rotate(-7deg);
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes flag {
+  to {
+    transform: skewY(-12deg);
+  }
+}
+@keyframes inspect {
+  from {
+    transform: scale(0.38);
+    opacity: 0.2;
+  }
+}
+@media (max-width: 850px) {
+  .valle .a0,
+  .valle .a6 {
+    left: 11%;
+  }
+  .valle .a1 {
+    left: 89%;
+  }
+  .valle .a7 {
+    left: 86%;
+  }
+}
+@media (max-width: 690px), (max-aspect-ratio: 3/4) {
+  body:not(.playing):before {
+    background-size: cover;
+    background-position: 65% center;
+  }
+  body:not(.playing) header {
+    padding: 10px 4%;
+  }
+  .home {
+    --u: min(0.83svh, 1.44vw);
+    margin: clamp(52px, 10svh, 120px) auto 0;
+  }
+  .home .orn {
+    font-size: 10px;
+    margin: 12px 0 18px;
+  }
+  .actions {
+    gap: 9px;
+  }
+  .actions .big {
+    height: 48px;
+    font-size: 16px;
+  }
+  .actions .link {
+    font-size: 14px;
+  }
+  .valle {
+    position: relative;
+    height: min(50vw, 260px);
+    overflow: visible;
+    margin-top: auto;
+  }
+  .valle .a0,
+  .valle .a1 {
+    top: 50%;
+    width: min(38vw, 180px);
+  }
+  .valle .a0 {
+    left: 23%;
+  }
+  .valle .a1 {
+    left: 77%;
+  }
+  .valle .a0:before,
+  .valle .a1:before {
+    display: none;
+  }
+  .valle .a4,
+  .valle .a5 {
+    top: 75%;
+    width: 22%;
+    left: 10%;
+  }
+  .valle .a5 {
+    left: 90%;
+  }
+  .valle .a6 {
+    top: 75%;
+    left: 50%;
+    width: 24%;
+  }
+  .valle .a2,
+  .valle .a3,
+  .valle .a7,
+  .valle .a8,
+  .valle .a9 {
+    position: absolute;
+  }
+  .valle .a2 {
+    left: 14%;
+    top: -440px;
+    width: 23%;
+  }
+  .valle .a3 {
+    left: 86%;
+    top: -430px;
+    width: 18%;
+  }
+  .valle .a7,
+  .valle .a8,
+  .valle .a9 {
+    height: 32px;
+    width: auto;
+    justify-content: center;
+  }
+  .valle .a8 {
+    left: 18%;
+    top: 86px;
+  }
+  .valle .a9 {
+    left: 82%;
+    top: 86px;
+  }
+  .valle .a7 {
+    top: 117px;
+    left: 71%;
+  }
+  .valle .a2,
+  .valle .a3 {
+    top: calc(20svh + 36px);
+  }
+  .valle .species:nth-child(n + 8) span {
+    font-size: 10px;
+  }
+  .valle .a2,
+  .valle .a3,
+  .valle .a7,
+  .valle .a8,
+  .valle .a9 {
+    pointer-events: auto;
+  }
+  .valle {
+    position: static;
+    margin: auto 0 0;
+  }
+  .valle:after {
+    content: "";
+    display: block;
+    height: min(50vw, 260px);
+  }
+  .valle .a0,
+  .valle .a1 {
+    top: auto;
+    bottom: calc(47px + min(7vw, 39px));
+    transform: translateX(-50%);
+  }
+  .valle .a4,
+  .valle .a5,
+  .valle .a6 {
+    top: auto;
+    bottom: 44px;
+    transform: translateX(-50%);
+  }
+  .valle .species:nth-child(-n + 2):hover,
+  .valle .species:nth-child(n + 5):nth-child(-n + 7):hover {
+    transform: translateX(-50%);
+  }
+  .valle .a6 {
+    width: min(24%, 115px);
+  }
+  .valle .a4,
+  .valle .a5 {
+    width: min(22%, 115px);
+  }
+  footer {
+    gap: 0;
+    justify-content: space-evenly;
+  }
+  footer button.link {
+    font-size: 11px;
+    padding: 7px 3px;
+    gap: 4px;
+  }
+  footer i {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.home {
+  pointer-events: none;
+}
+.home button {
+  pointer-events: auto;
+}
+body:not(.playing) #app {
+  overflow-x: clip;
+}
+.valle .a6:before {
+  content: "";
+  position: absolute;
+  inset: 75% -18% -16% -40%;
+  background: linear-gradient(#17302b, #17302b00);
+  clip-path: polygon(0 60%, 35% 0, 85% 13%, 100% 100%, 0 100%);
+}
+.valle .a6 svg {
+  position: relative;
+}
+@media (max-width: 690px), (max-aspect-ratio: 3/4) {
+  .valle .a6:before {
+    display: none;
+  }
+  .home {
+    margin-top: clamp(72px, 9svh, 105px);
+  }
+  .valle:after {
+    display: none;
+  }
+  .valle {
+    height: min(45vw, 245px);
+  }
+  .valle .a2,
+  .valle .a3 {
+    top: calc(16svh + 60px);
+  }
+  .valle .a2 {
+    left: 13%;
+  }
+  .valle .a3 {
+    left: 87%;
+  }
+}

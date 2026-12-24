@@ -1,8 +1,16 @@
 # Privacy and deployment review
 
-Replace the private-test notice in `public/operator.txt` before launch. The app displays this plain text in Privacy & terms. Include controller name, address, privacy contact, DPO or representative if applicable, effective date, applicable hosting providers, processing locations, transfer safeguards and actual log retention. Provide translations for your audience. Never commit secrets, user records or private contact details to this public repository.
+The in-game notice lives in [docs/privacy.js](docs/privacy.js). It uses the public GitHub identity of the project owner. Confirm the legal operator and provide a private rights-request contact. Review legal bases, provider terms, retention, international transfer safeguards and actual deployment practices with the operator. Never commit secrets, user records or personal contact details without authorization.
 
-## Data flow
+## GitHub Pages
+
+GitHub [logs IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). No game API runs on GitHub. All game assets are same-origin. A solo snapshot and settings live in session storage. Leaving clears the seat and game. Expired snapshots are rejected after 30 minutes. Browser session restore may retain storage.
+
+Online play starts only on create or join. PeerJS Cloud coordinates WebRTC. The default PeerJS configuration uses Google STUN and PeerJS TURN. Network addresses, peer identifiers and connection metadata can reach these providers. Game messages travel over WebRTC data channels. The host browser validates actions, deals private hands and routes up to five recent preset reactions per pair. Its owner has technical access to all game data. Closing that page ends a match. Only play with trusted people. The project includes no analytics or ad scripts. Provider logs are outside the game's control.
+
+## Optional Node server
+
+### Data flow
 
 | Data | Purpose | Storage and removal |
 | --- | --- | --- |

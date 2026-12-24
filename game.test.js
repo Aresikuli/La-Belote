@@ -9,7 +9,7 @@ import {
   melds,
   value,
   signal,
-} from "./game.js";
+} from "./docs/game.js";
 
 test("trump values, runs and squares", () => {
   assert.deepEqual(

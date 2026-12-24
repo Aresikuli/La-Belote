@@ -1,4 +1,12 @@
-import { randomInt } from "node:crypto";
+function randomInt(max) {
+  const range = 2 ** 32,
+    limit = range - (range % max);
+  const n = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(n);
+  } while (n[0] >= limit);
+  return n[0] % max;
+}
 const suits = ["S", "H", "D", "C"],
   ranks = "789TJQKA",
   orders = ["789JQKTA", "78QKTA9J"];

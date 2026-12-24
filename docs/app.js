@@ -1,7 +1,11 @@
+import { staticSite, exchange } from "./network.js";
+import { landscape, zoom, atlas, weather } from "./valle.js";
+import { bot } from "./game.js";
+import { policy } from "./privacy.js";
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
   modal = $("dialog");
-let lang = Number(sessionStorage.lang || 0),
+let lang = Number(sessionStorage.lang ?? 1),
   sound = sessionStorage.sound !== "off",
   target = Number(sessionStorage.target || 500),
   audio,
@@ -14,7 +18,7 @@ let lang = Number(sessionStorage.lang || 0),
   screen = "";
 const t = (en, it, pat) => [en, it, pat || it][lang];
 const icon = (name) =>
-  name ? '<i style="--icon:url(/' + name + '.svg)"></i>' : "";
+  name ? '<i style="--icon:url(./' + name + '.svg)"></i>' : "";
 const button = (act, label, img = "", cls = "", disabled = false) =>
   '<button data-act="' +
   act +
@@ -105,8 +109,11 @@ function render() {
       : `<main class="home"><div class="fan" aria-hidden="true"><em>✦</em>${card("CA")}${card("HA")}${card("SA")}<em>✦</em></div>
  <h1>Coinche<small>Valdôtaine</small></h1>
  <div class="orn">${t("Aosta Valley Belote", "Belote Valle d’Aosta", "Belote de la Val d’Outa")}</div>
- <div class="actions">${button("solo", t("Play solo", "Gioca da solo", "Dzouya solet") + icon("chevron-right"), "play", "primary big")}${button("multi", t("Multiplayer", "Multigiocatore", "Dzouya a plujour") + icon("chevron-right"), "users", "big")}${rules(t)}</div></main>
- <footer>${button("privacy", privacy(), "shield-check", "link")}</footer>`);
+ <div class="actions">${button("solo", t("Play solo", "Gioca da solo", "Dzouya solet") + icon("chevron-right"), "play", "primary big")}${button("multi", t("Multiplayer", "Multigiocatore") + icon("chevron-right"), "users", "big")}
+ <div class="duo">${button("quick", t("One deal", "Mano secca"), "rotate-ccw")}${button("learn", t("Training", "Allenamento"), "book-open")}</div>
+ ${rules(t)}</div></main>
+ ${landscape(t)}
+ <footer>${button("atlas", t("Explore the valley", "Esplora la valle"), "mountain-snow", "link")}${button("weather", weather(t), "", "link")}${button("privacy", privacy(), "shield-check", "link")}</footer>`);
   if (dealing) {
     $(".hand").classList.add("dealing");
     document
@@ -152,11 +159,11 @@ function table() {
         "message-circle",
       );
   const summary = ["round", "end"].includes(phase);
-  return `<main class="game"><div class="score"><span>${t("Us", "Noi", "No")} <b>${score[team]}</b></span><small>${t("Deal", "Mano")} ${round} · ${g.target} pt</small><span>${t("Them", "Loro", "Lo")} <b>${score[1 - team]}</b></span></div>
+  return `<main class="game"><div class="score"><span>${t("Us", "Noi", "No")} <b>${score[team]}</b></span><small>${t("Deal", "Mano")} ${round} · ${g.target === 1 ? t("One deal", "Mano secca") : g.target + " pt"}</small><span>${t("Them", "Loro", "Lo")} <b>${score[1 - team]}</b></span></div>
  <div class="contract">${t("Contract", "Contratto")} · ${contract}</div>
  <section class="felt ${phase}">${summary ? result() : phase === "bid" ? auction() : seat(1) + seat(2) + seat(3) + g.trick.map((x) => '<div class="played p' + ((x.p - i + 4) % 4) + '">' + card(x.card) + "</div>").join("") + '<div class="tricks">' + t("Tricks", "Prese") + " " + g.wins[team] + " – " + g.wins[1 - team] + "</div>"}</section>
  ${summary ? "" : '<div class="turn">' + (phase === "collect" ? "✦" : active ? t("Your turn", "Tocca a te", "Tocca a té") : name(turn) + " …") + '</div><div class="hand">' + hand.map((c) => button("card-" + c, card(c), "", "hold", !g.legal.includes(c))).join("") + "</div>"}
- <div class="tools">${rules(t)}${button("log", t("History", "Cronologia"))}${chat}</div></main>`;
+ <div class="tools">${sessionStorage.coach && active && ["bid", "play"].includes(phase) ? button("hint", t("Hint", "Consiglio"), "", "primary") : rules(t)}${button("log", t("History", "Cronologia"))}${chat}</div></main>`;
 }
 function name(j) {
   return j === g.i ? t("You", "Tu", "Té") : g.players[j]?.name || "—";
@@ -252,11 +259,16 @@ const messages = () => [
   t("Good luck!", "Buona fortuna!"),
   t("Oops!", "Ops!"),
   t("Good game!", "Bella partita!"),
+  t("Well defended!", "Bella difesa!"),
+  t("Let’s go!", "Forza!"),
+  t("No worries!", "Tranquillo!"),
+  t("One more?", "Rivincita?"),
 ];
 modal.onclose = () => document.body.append($("#toast"));
 function show(title, html, key = "") {
   if ($("#toast")) document.body.append($("#toast"));
   screen = key;
+  modal.dataset.screen = key;
   modal.innerHTML =
     small("close", "x", t("Close", "Chiudi")) + "<h2>" + title + "</h2>" + html;
   if (!modal.open) modal.showModal();
@@ -306,33 +318,41 @@ async function request(type, data = {}, rev = g?.rev) {
   busy = true;
   try {
     const auth = JSON.parse(sessionStorage.seat || "{}");
-    const r = await fetch("/api", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...auth, type, rev, ...data }),
-      signal: AbortSignal.timeout(6000),
-    });
-    const x = await r.json();
+    if (staticSite && (type === "join" || (type === "create" && !data.solo)))
+      toast(t("Connecting…", "Connessione…"));
+    const x = await exchange({ ...auth, type, rev, ...data });
+    if (type === "join" || type === "create") $("#toast").textContent = "";
     if (x.error) {
       if (x.error === "Missing" && auth.id) {
         delete sessionStorage.seat;
+        delete sessionStorage.solo;
+        delete sessionStorage.coach;
+        unread = false;
         g = null;
         modal.close();
         render();
       }
       toast(
-        x.error === "Chat"
-          ? t("Wait 3 seconds", "Attendi 3 secondi")
-          : x.error === "Missing"
-            ? t("Room or seat expired", "Codice errato o scaduto")
-            : x.error === "Full"
-              ? t("Table unavailable", "Tavolo non disponibile")
-              : t("Try again shortly", "Riprova tra poco"),
+        x.error === "Network"
+          ? t(
+              "Table unreachable. Check the code or network.",
+              "Tavolo irraggiungibile. Verifica codice e rete.",
+            )
+          : x.error === "Chat"
+            ? t("Wait 3 seconds", "Attendi 3 secondi")
+            : x.error === "Missing"
+              ? t("Room or seat expired", "Codice errato o scaduto")
+              : x.error === "Full"
+                ? t("Table unavailable", "Tavolo non disponibile")
+                : t("Try again shortly", "Riprova tra poco"),
       );
       return;
     }
     if (type === "leave") {
       delete sessionStorage.seat;
+      delete sessionStorage.solo;
+      delete sessionStorage.coach;
+      unread = false;
       g = null;
       modal.close();
       render();
@@ -408,6 +428,26 @@ document.onclick = async (e) => {
       sessionStorage.target = target = +v;
       modal.close();
       break;
+    case "atlas":
+      return show(
+        t("Explore the valley", "Esplora la valle"),
+        atlas(t),
+        "atlas",
+      );
+    case "see": {
+      const [title, content] = zoom(Number(v), t);
+      show(title, content, "animal");
+      modal.scrollTop = 0;
+      return;
+    }
+    case "weather":
+      weather(t, true);
+      break;
+    case "learn":
+      sessionStorage.coach = "1";
+      return request("create", { solo: true, target });
+    case "quick":
+      return request("create", { solo: true, target: 1 });
     case "solo":
       return request("create", { solo: true, target });
     case "multi":
@@ -419,6 +459,16 @@ document.onclick = async (e) => {
             "Invita fino a tre amici. Scegli la squadra del creatore per giocare insieme.",
           ) +
           "</p>" +
+          (staticSite
+            ? '<p class="networkNote">' +
+              t(
+                "Creating or joining connects to PeerJS and Google STUN. The host can see hands, messages and network addresses. Keep the host tab open.",
+                "Creando o entrando ti colleghi a PeerJS e Google STUN. Chi ospita può vedere mani, messaggi e indirizzi di rete. Tieni aperta la scheda del tavolo.",
+              ) +
+              "</p>" +
+              button("privacy", privacy(), "shield-check", "link") +
+              "<br>"
+            : "") +
           button(
             "create",
             t("Create table", "Crea tavolo"),
@@ -457,10 +507,15 @@ document.onclick = async (e) => {
       return show(
         t("Leave table?", "Lasciare il tavolo?"),
         "<p>" +
-          t(
-            "Your seat will be released. Leaving as host closes the waiting room.",
-            "Il posto sarà liberato. Se sei il creatore, la sala di attesa verrà chiusa.",
-          ) +
+          (staticSite
+            ? t(
+                "Leaving as host closes the game for everyone.",
+                "Se ospiti, uscendo chiudi la partita per tutti.",
+              )
+            : t(
+                "Your seat will be released. Leaving as host closes the waiting room.",
+                "Il posto sarà liberato. Se sei il creatore, la sala di attesa verrà chiusa.",
+              )) +
           "</p>" +
           button("exit", t("Leave", "Esci"), "log-out", "primary"),
       );
@@ -496,54 +551,62 @@ document.onclick = async (e) => {
             .join(" · ") +
           "</p>",
       );
+    case "hint": {
+      const hint = bot({ ...g, hands: { [g.turn]: g.hand } });
+      let text =
+        hint.type === "play"
+          ? t("Try", "Prova") +
+            " " +
+            hint.card[1].replace("T", "10") +
+            pip(hint.card[0]) +
+            "<p>" +
+            t(
+              "Follow the suit led. Save points when your partner is winning.",
+              "Rispondi al seme. Se il compagno è in testa puoi conservare le carte forti.",
+            ) +
+            "</p>"
+          : hint.type === "bid"
+            ? hint.amount +
+              pip(hint.suit) +
+              "<p>" +
+              t(
+                "Look for long suits with a jack or nine.",
+                "Privilegia un seme lungo con il fante o il nove.",
+              ) +
+              "</p>"
+            : g.signal || "Passo";
+      return show(t("Coach", "Consiglio"), text);
+    }
     case "rules":
       return show(t("How to play", "Come si gioca"), info("rules"));
     case "privacy":
-      show(privacy(), info("privacy"));
-      const notice = $("#operator");
-      notice.textContent = await (await fetch("/operator.txt")).text();
-      return;
+      return show(privacy(), policy(t, staticSite), "privacy");
     default:
       return request(act);
   }
   render();
 };
 function info(k) {
-  const en =
-    k === "rules"
-      ? [
-          "Play in pairs, opposite your partner. Eight cards each. Turns run counterclockwise. Reach the target set in Settings.",
-          "Bid 82–802 in steps of ten and choose trump. Beat the previous bid. Passo passes, Aspetto signals an ace. Ancora shows two trumps, Alzo three or more. Do shows a singleton. 10 signals the nine, 20 the jack. Signals are public.",
-          "Three passes or waits close a bid. Four opening passes or waits redeal. Contro doubles, Surcontro quadruples and closes.",
-          "Follow suit. Raise trump when led if possible. When void, trump and overtrump if possible unless your partner leads the trick. Only legal cards light up.",
-          "Trump J 9 A 10 K Q 8 7 · 20 14 11 10 4 3 0 0. Other suits A 10 K Q J 9 8 7 · 11 10 4 3 2 0 0. Last trick +10 or sweep +100.",
-          "Automatic runs of 3/4/5+ score 20/50/100. Four J/9/A K Q or 10 score 200/150/100. Best meld wins the team’s bonuses. Trump K + Q adds 20 independently.",
-          "Meet the bid and outscore opponents. Both keep their points on success. Failure gives defenders 162 plus their bonuses. Doubled games pay only the winning side its multiplied award. A tie favors the bidder only at ×2 if the bid is met.",
-        ]
-      : [
-          "Private recreational games only. No stakes, accounts, advertising, tracking cookies or analytics. Share codes only with friends. Preset chat reaches your partner through the server. No free text.",
-          "To provide the requested game, this tab stores a secret seat key and preferences in session storage. Leave to remove the key, close the tab to clear preferences. The server holds game state, seat keys and the last five messages per team in memory until the last player leaves, a restart or 30 minutes of inactivity. A bot plays after 45 seconds offline.",
-          "Connection IPs are used in memory for abuse prevention for about a minute. Hosting providers may process connection logs separately. You may request access, correction, erasure, restriction or portability as applicable, object to legitimate-interest processing and complain to your data authority. Never share your seat key.",
-        ];
-  const it =
-    k === "rules"
-      ? [
-          "Due coppie, otto carte a testa. Il compagno siede di fronte. Si gioca in senso antiorario fino al traguardo scelto nelle impostazioni.",
-          "Dichiara da 82 a 802 a passi di dieci, superando la licita precedente. Aspetto indica un asso. Ancora indica due atout, Alzo almeno tre, Do uno solo. 10 segnala il nove, 20 il fante. Segnali pubblici.",
-          "Tre Passo o Aspetto chiudono la licita. Quattro iniziali fanno ridare le carte. Contro raddoppia, Surcontro quadruplica e chiude.",
-          "Rispondi al seme. Se si apre ad atout devi salire se puoi. Se manchi del seme, taglia e surtaglia se possibile, salvo se vince il compagno.",
-          "Atout J 9 A 10 K Q 8 7 · 20 14 11 10 4 3 0 0. Altri A 10 K Q J 9 8 7 · 11 10 4 3 2 0 0 0. Ultima presa +10 o cappotto +100.",
-          "Accusi automatici. Scale di 3/4/5+ valgono 20/50/100. Carré di J/9/A K Q o 10 valgono 200/150/100. Conta la coppia con l’accuso migliore. K e Q di atout valgono sempre 20.",
-          "Raggiungi il contratto e supera gli avversari. Se riesci, ognuno tiene i propri punti. Se fallisci la difesa segna 162 più i suoi bonus. Con Contro o Surcontro solo chi vince segna i propri punti moltiplicati. Parità a favore dell’attacco solo a ×2 con contratto raggiunto.",
-        ]
-      : [
-          "Gioco privato senza scommesse, account, pubblicità, cookie di profilazione o analisi. Condividi il codice solo con amici. La chat predefinita passa dal server e arriva solo al compagno.",
-          "Per giocare, la scheda conserva chiave segreta e preferenze nella memoria di sessione. Esci dal tavolo per rimuovere la chiave e chiudi la scheda per eliminare le preferenze. Il server conserva in RAM partita, chiavi e ultimi cinque messaggi per coppia fino all’ultima uscita, al riavvio o dopo 30 minuti di inattività. Dopo 45 secondi offline gioca un bot.",
-          "Indirizzi IP in memoria per circa un minuto per prevenire abusi. Il fornitore di hosting può tenere log separati. Puoi chiedere accesso, rettifica, cancellazione, limitazione e portabilità se applicabili, opporti al trattamento per interesse legittimo e presentare reclamo al Garante. Non condividere la chiave.",
-        ];
+  const en = [
+    "Play in pairs, opposite your partner. Eight cards each. Turns run counterclockwise. Reach the target set in Settings.",
+    "Bid 82–802 in steps of ten and choose trump. Beat the previous bid. Passo passes, Aspetto signals an ace. Ancora shows two trumps, Alzo three or more. Do shows a singleton. 10 signals the nine, 20 the jack. Signals are public.",
+    "Three passes or waits close a bid. Four opening passes or waits redeal. Contro doubles, Surcontro quadruples and closes.",
+    "Follow suit. Raise trump when led if possible. When void, trump and overtrump if possible unless your partner leads the trick. Only legal cards light up.",
+    "Trump J 9 A 10 K Q 8 7 · 20 14 11 10 4 3 0 0. Other suits A 10 K Q J 9 8 7 · 11 10 4 3 2 0 0. Last trick +10 or sweep +100.",
+    "Automatic runs of 3/4/5+ score 20/50/100. Four J/9/A K Q or 10 score 200/150/100. Best meld wins the team’s bonuses. Trump K + Q adds 20 independently.",
+    "Meet the bid and outscore opponents. Both keep their points on success. Failure gives defenders 162 plus their bonuses. Doubled games pay only the winning side its multiplied award. A tie favors the bidder only at ×2 if the bid is met.",
+  ];
+  const it = [
+    "Due coppie, otto carte a testa. Il compagno siede di fronte. Si gioca in senso antiorario fino al traguardo scelto nelle impostazioni.",
+    "Dichiara da 82 a 802 a passi di dieci, superando la licita precedente. Aspetto indica un asso. Ancora indica due atout, Alzo almeno tre, Do uno solo. 10 segnala il nove, 20 il fante. Segnali pubblici.",
+    "Tre Passo o Aspetto chiudono la licita. Quattro iniziali fanno ridare le carte. Contro raddoppia, Surcontro quadruplica e chiude.",
+    "Rispondi al seme. Se si apre ad atout devi salire se puoi. Se manchi del seme, taglia e surtaglia se possibile, salvo se vince il compagno.",
+    "Atout J 9 A 10 K Q 8 7 · 20 14 11 10 4 3 0 0. Altri A 10 K Q J 9 8 7 · 11 10 4 3 2 0 0 0. Ultima presa +10 o cappotto +100.",
+    "Accusi automatici. Scale di 3/4/5+ valgono 20/50/100. Carré di J/9/A K Q o 10 valgono 200/150/100. Conta la coppia con l’accuso migliore. K e Q di atout valgono sempre 20.",
+    "Raggiungi il contratto e supera gli avversari. Se riesci, ognuno tiene i propri punti. Se fallisci la difesa segna 162 più i suoi bonus. Con Contro o Surcontro solo chi vince segna i propri punti moltiplicati. Parità a favore dell’attacco solo a ×2 con contratto raggiunto.",
+  ];
   return (
     "<article>" +
-    (k === "privacy" ? '<p id="operator"></p>' : "") +
     t(en, it)
       .map((p) => "<p>" + p + "</p>")
       .join("") +
@@ -555,6 +618,9 @@ function info(k) {
 }
 render();
 if (sessionStorage.seat) request("state");
-setInterval(() => {
-  if (sessionStorage.seat && !busy) request("state");
-}, 1100);
+setInterval(
+  () => {
+    if (sessionStorage.seat && !busy) request("state");
+  },
+  staticSite ? 550 : 1100,
+);
